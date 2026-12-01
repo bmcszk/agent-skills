@@ -34,31 +34,29 @@ Residual: none."
 beans update myproj-a3x1 -s completed
 ```
 
-## Create an epic with tasks (draft-first)
+## Create an epic with features and tasks (draft-first)
 
-This is the canonical tree shape: epic → tasks, two levels. The CLI
-rejects a task under a task, so 10-minute work goes into a task's body
-as acceptance-criteria checkboxes, not into child beans. The whole tree
-starts in `draft` and is triaged in waves - epic first (research the
-goal), then each task (research the requirement, write ACs).
+Tree shape and epic kinds: parent `SKILL.md` (Tree structure). The
+whole tree starts in `draft` and is triaged in waves: epic first
+(research the goal), then each feature, then each task.
 
 ```bash
-# Epic (GOAL) - starts in draft
-beans create "Auth system overhaul" -t epic -p high -s draft --tag epic
+# Goal epic - starts in draft, tagged with its kind
+beans create "Auth system overhaul" -t epic -p high -s draft --tag goal
 # → myproj-auth1
 
-# After triaging the epic, promote and create the task children
-beans update myproj-auth1 -s todo
-beans create "Add OAuth provider"     -t task -s draft --parent myproj-auth1
-beans create "Add 2FA support"        -t task -s draft --parent myproj-auth1
-beans create "Wire auth into API"     -t task -s draft --parent myproj-auth1
+# Feature (use case), then its tasks
+beans create "User signs in with OAuth" -t feature -s draft --parent myproj-auth1
+# → myproj-feat1
+beans create "Add OAuth provider"  -t task -s draft --parent myproj-feat1
+beans create "Wire auth into API"  -t task -s draft --parent myproj-feat1
 ```
 
-**Rule:** each task is scoped so an entry-level subagent can complete it
-without asking questions. If one grows past ~3 acceptance criteria,
-split it into sibling tasks under the same epic. 10-minute sub-work is
-NOT a child bean. The CLI rejects a task under a task, so it lives as AC
-checkboxes in the task body.
+**Rule:** scope each task so one entry-level worker agent completes it
+without asking questions. If a task grows past ~3 acceptance criteria,
+split it into sibling tasks under the same feature. Acceptance criteria
+stay as checkboxes in the task body. The CLI rejects a task under a task
+or under a bug.
 
 ## Retype an existing tree (house hierarchy changes)
 
@@ -75,8 +73,10 @@ the live store contradicts sends the next triage down the old path.
 Stop. Do not write a fix yet.
 
 ```bash
-beans create "CRS pending OR completed matches 0" -t bug -s draft --tag found-in-test
+beans create "CRS pending OR completed matches 0" -t bug -s draft --parent <bugs-epic-id> --tag found-in-test
 # → myproj-xxxx
+# No bugs epic under the milestone yet? Create it first, as a draft:
+#   beans create "Bugs" -t epic -s draft --tag bugs --parent <milestone-id>
 
 beans show myproj-xxxx --body-only
 ```
@@ -138,13 +138,17 @@ log keeps the next session's entry point exact.
 ## Releases and version checkpoints (`milestone`, optional)
 
 The `milestone` type is a first-class ROOT: a shippable checkpoint ("v1
-works as a user") that groups epics. It is optional - use one when the
-project is a versioned product; a single-goal project just has a
-parentless epic. Milestones cannot have parents (CLI rejects any parent).
+works as a user") that groups epics, at most one per kind (goal, bugs,
+tooling). It is optional - use one when the project is a versioned
+product; without one, the epics are parentless. Milestones cannot have
+parents (CLI rejects any parent).
 
 ```bash
 beans create "v1: game playable start-to-finish" -t milestone -s draft
-beans create "Support: lint, tests, tooling" -t epic --parent <milestone-id>
+beans create "v1 goal" -t epic --tag goal --parent <milestone-id>
+beans create "v1 bugs" -t epic --tag bugs --parent <milestone-id>
+beans create "v1 tooling" -t epic --tag tooling --parent <milestone-id>
+beans list -q --parent <milestone-id> -t epic --tag bugs   # 0 or 1 ids
 beans update myproj-a3x1 --tag rel-v1   # tags still fine for loose grouping
 beans list --json -S "rel-v1"
 ```

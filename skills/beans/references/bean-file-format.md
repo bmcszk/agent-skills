@@ -41,10 +41,10 @@ originally requested URL.
 | Field | Values | Description |
 |---|---|---|
 | `status` | `draft`, `todo`, `in-progress`, `completed`, `scrapped` | Bean lifecycle state |
-| `type` | `task`, `bug`, `feature`, `idea`, custom | Category of work |
+| `type` | `milestone`, `epic`, `feature`, `task`, `bug` | Category of work |
 | `priority` | `low`, `normal`, `high`, `critical` | Urgency level |
-| `tags` | Any string, multiple allowed | Freeform categorization |
-| `parent` | Bean ID | Parent bean (for epics/subtasks) |
+| `tags` | Any string, multiple allowed | Freeform categorization; epics carry one kind: `goal`, `bugs`, `tooling` |
+| `parent` | Bean ID | Parent bean (tree rules in `SKILL.md`) |
 | `blocking` | List of bean IDs | Beans this one blocks |
 | `blocked_by` | List of bean IDs | Beans blocking this one |
 

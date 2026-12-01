@@ -2,8 +2,8 @@
 name: keep-on-going
 description: >-
   Session-discipline skill for finishing work, built on top of the beans
-  CLI. One active epic per session, draft-first triage, ~10-minute subtasks
-  delegated to subagents, tests + Proof of Work before any bean closes.
+  CLI. One epic in progress at a time, draft-first triage, tasks delegated
+  to subagents, tests + Proof of Work before any bean closes.
   Beans are cited by title in every human-facing artifact (chat, PR, commit
   message); IDs live only inside CLI commands. Use when you are taking on
   a goal that spans multiple beans, when an epic risks drifting across
@@ -29,13 +29,13 @@ HARD sequence for ANY multi-step request. Implementation NEVER precedes the full
 
 1. **PLAN first** - before any implementation, delegate the WHOLE-task plan
    to the best available research subagent (read-only). Output:
-   goal, epic body, task list, 10-min subtask split, deps/blockers,
-   per-leaf skills. Present the tree to the user when the request is
+   goal, epic body, feature and task list, deps/blockers, per-leaf
+   skills. Present the tree to the user when the request is
    ambiguous; proceed when it is not. The plan agent re-verifies state
    against the live tree (`ls`, `wc -l`, `grep`) - session memory runs
    commits behind, and a plan built on stale filenames wastes the wave.
-2. **BEANS LEDGER via CLI only** - create the GOAL as `-t epic` (a
-   feature never carries the program goal) + features/tasks/subtasks with
+2. **BEANS LEDGER via CLI only** - create the GOAL as `-t epic --tag goal` (a
+   feature never carries the program goal) + features/tasks with
    `beans create` drafts. NEVER
    hand-write `.beans/*.md` - the CLI owns the format. Fill bodies via
    `beans update --body-file` (composed in /tmp) or `--body-append` /
@@ -96,20 +96,21 @@ Use it when the cost of quiet incompleteness justifies the ledger - a feature, r
 
 ---
 
-## One session = one epic
+## One session = one epic in progress
 
-An epic IS the session's goal. Pick at most one active epic and loop on it until the goal is reached or scrapped. Two open epics = split focus = slower. Heartbeat:
+Session law and epic kinds: [`beans`](../beans/SKILL.md#session-law-one-epic-in-progress).
+Loop on the one in-progress epic until its goal is reached or scrapped.
+Bugs and tooling ideas found on the way become drafts in the bugs or
+tooling epic and wait. Heartbeat:
 
 ```
-beans prime                    → load project state
-beans list --json --no-parent  → list active epics (one expected)
-beans list --json --ready      → what's claimable right now
+beans prime                                  → load project state
+beans list --json -t epic -s in-progress     → one expected
+beans list --json --ready                    → what's claimable right now
 ```
 
-If `beans list --no-parent` returns more than one active epic, you
-have a focus problem. Close, scrap, or park the others before
-starting work. Don't add a third epic "in parallel"; that's how
-epics die.
+More than one in-progress epic is a focus problem. Close, scrap, or
+park the extras before starting work.
 
 ---
 
@@ -122,7 +123,7 @@ are all checked and every child is `completed` (or `scrapped`).
 1. TRIAGE     pick the next draft, research it, write acceptance
               criteria, set --blocked-by, flip to todo
 2. CLAIM      beans update <id> -s in-progress
-3. WORK       four-pass leaf work on the task or subtask
+3. WORK       four-pass leaf work on the task or bug
 4. PROVE      run the verification commands, observe the result,
               append ## Proof of Work with commands + results +
               Residual: none
@@ -133,9 +134,9 @@ are all checked and every child is `completed` (or `scrapped`).
 ```
 
 Steps 1, 2, 5 have hard rules. Step 4 has a verify gate, a proof gate,
-and type-specific proof: a `task`/`subtask` proves with a working unit
-test of the changed behavior, a `feature` with a working integration or
-e2e test (BDD scenarios). Steps 3, 6 are judgment work.
+and type-specific proof, listed per type in
+[`beans` Closure gates](../beans/SKILL.md#closure-gates-binding). Steps
+3, 6 are judgment work.
 
 ### What each step refuses to skip
 
@@ -158,29 +159,22 @@ e2e test (BDD scenarios). Steps 3, 6 are judgment work.
   a `Residual:` line, plus the type-specific proof named in the PROVE
   step below. No proof, no close. This is binding - same category as
   marking a task done without testing.
-- **Close:** for a task/subtask, after `-s completed`. For an
-  epic, only when no child is open and the epic has its own
-  end-to-end `## Proof of Work` (full spec:
+- **Close:** `-s completed` only when the type's gate is met. An epic
+  also needs no open child, and a goal epic its own E2E proof (full spec:
   [`beans`](../beans/SKILL.md#closure-gates-binding)).
 
 ---
 
 ## The tree, applied
 
-| Level | Bean | Holds |
-|---|---|---|
-| Milestone (optional) | `milestone` | Shippable checkpoint ("v1"). Root only. |
-| Epic | `epic` | The session's GOAL. One parentless epic per program (a `support` epic may coexist under the same milestone). |
-| Feature | `feature` | One use case - a definable end-user requirement. |
-| Task | `task` / `bug` | One technical unit a worker delivers. Triageable. |
-| Subtask | AC checkboxes in the owning task (NOT a bean) | One ~10-minute delegatable unit. Hand to a worker subagent. |
+Levels, epic kinds, and the type to pick:
+[`beans` Tree structure](../beans/SKILL.md#tree-structure). The whole
+tree starts as `draft`. Triage waves move epic, then features, then
+tasks from `draft` to `todo` as research completes. A task body has at
+most 3 acceptance criteria. If it needs more, split it into sibling
+tasks.
 
-A subtask body has **at most 3 acceptance criteria**. If it needs
-more, it's a task, not a subtask. The whole tree starts as
-`draft` - triage waves move epic → tasks → subtasks from `draft`
-to `todo` as research completes.
-
-Coding subtasks must also include **`## Skills for coder`**: skill
+Coding tasks must also include **`## Skills for coder`**: skill
 paths discovered for that leaf (stack + task), so the coding agent
 loads the right guidance. See [`beans` triage](../beans/SKILL.md#triage--deep-research).
 
@@ -332,11 +326,11 @@ when no human decision is pending.
 2. Blocked: same line + "Blocked on <thing>: need you to <decision>".
    Between steps (CI polling): say what happens next. Silence never
    means waiting for permission.
-3. PR lifecycle (one epic = one PR): status machine draft -> todo ->
+3. PR lifecycle (PR size and order: the [`git`](../git/SKILL.md) skill): status machine draft -> todo ->
    in-progress -> in-review -> done. An actively worked epic is
    `in-progress`, never `todo`. "Ready to review" is derived: all
-   children completed, PR body lists every bean, zero commits after the
-   ready marker. A push after that reverts the epic to in-progress.
+   beans the PR covers are completed, PR body lists every one, zero
+   commits after the ready marker. A push after that reverts the epic to in-progress.
    If the repo ships a beans lint script, run it before any status
    line.
 4. ALL-CODE-DELEGATED: every code/config change goes through worker
@@ -357,9 +351,10 @@ when no human decision is pending.
 Stop looping on the epic when **any** of these are true:
 
 - **Goal reached.** Every acceptance criterion in the epic body is
-  checked. Every child is `completed` or `scrapped`. The epic's
-  `## Proof of Work` covers end-to-end tests. Close the
-  epic with `-s completed`.
+  checked. Every child is `completed` or `scrapped`. A goal epic's
+  `## Proof of Work` also covers end-to-end tests; a bugs or tooling
+  epic needs only its closed children. Close the epic with
+  `-s completed`.
 - **Goal unreachable.** A `draft` surfaces a question no amount of
   research can answer. `beans update <epic> -s scrapped` with the
   question written into `## Reasons for Scrapping`. Don't silently
