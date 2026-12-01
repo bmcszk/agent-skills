@@ -3,7 +3,7 @@
 Full reference for every `beans` subcommand. For activation-relevant
 workflows (tree shape, lifecycle, closure gates), see the parent
 `SKILL.md`. This file is the flag-level lookup; the canonical example
-of the **epic → task → subtask** tree with draft-first status is
+of the **epic → feature → task** tree with draft-first status is
 [`patterns.md`](patterns.md).
 
 All commands support `--json` for machine-readable output - agents
@@ -143,9 +143,9 @@ beans update myproj-a3x1 --remove-tag backend
 beans --beans-path /repo/.beans list --json
 beans --beans-path /repo/.beans create task "..." --parent <epic-id>
 
-# Parent type is validated: a task can only parent under epic/feature
-# (never under another task) - retype the parent with `beans update <id> -t epic`
-# if you created the epic as the wrong type.
+# Parent type is validated: a task can only parent under milestone/epic/feature
+# (never under a task or a bug) - retype the parent with `beans update <id> -t feature`
+# if you created it as the wrong type.
 
 # Post-fix verification: `beans update` echoes the id even when the write
 # no-ops (unknown id, wrong store). Confirm a PoW append or status flip

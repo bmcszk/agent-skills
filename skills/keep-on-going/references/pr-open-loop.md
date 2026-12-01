@@ -10,7 +10,9 @@ open.
    causes in the governing skills, contracts, or hooks. Lessons land
    where the next session loads them, not in chat history.
 2. **Continue the epic loop** on the same branch: next ready bean,
-   re-gate, commit, push. The open PR absorbs the new commits.
+   re-gate, commit, push. The open PR absorbs the new commits. The next
+   PR of the same epic opens only after this one merges (PR size rule:
+   the `git` skill).
 3. **Frontier check**: a genuine human decision that surfaced
    mid-wave gets batched into one focused question-list session
    (whole frontier, numbered, recommended answers). Ad-hoc asks and

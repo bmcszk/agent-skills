@@ -8,11 +8,12 @@ without losing the discipline.
 
 ```bash
 beans prime
-beans list --json --no-parent -s draft -s todo -s in-progress
+beans list --json -t epic -s in-progress
 ```
 
-You should see one active epic. If you see more than one, close the
-extras or stop and ask the user which one to focus on.
+You should see one in-progress epic. If you see more than one, close
+the extras or stop and ask the user which one to focus on. Epic kinds
+(goal, bugs, tooling) and the session law: the `beans` skill.
 
 ```bash
 beans show --json <epic-id>
@@ -31,15 +32,16 @@ Triage moves beans from `draft` to `todo`. Always triage the parent
 before its children - a task whose epic isn't ready is wasted work.
 
 ```text
-epic (draft) → research the goal, set acceptance criteria → todo
-  task       → research the requirement, scope, blockers → todo
-    subtask  → research the 10-min piece, write the body → todo
+epic (draft)  → research the goal, set acceptance criteria → todo
+  feature     → research the use case, scope, estimate → todo
+    task      → research the dev chunk, scope, blockers → todo
 ```
 
 For each bean you triage, append to its body:
 
-- The acceptance criteria (≤3 per subtask; ≤5 per task; epic-level
-  criteria are whatever the goal needs).
+- The acceptance criteria (rules and when to split a task: Triage step
+  4 in the `beans` skill).
+- The `Estimate: <N>h human dev` line (rule: Triage in the `beans` skill).
 - The `--blocked-by` children that depend on earlier work.
 - A `## Triage notes` section with cited research.
 
@@ -116,7 +118,8 @@ Two outcomes:
 
 ## 6. Close the epic
 
-Two-part gate, both binding:
+Two-part gate for a goal epic, both binding. A bugs or tooling epic
+needs only part 1, since each child has its own proof:
 
 ```bash
 # Part 1: no open children

@@ -1,28 +1,42 @@
 # Closure gates contract
 
 Read when closing any bean (`beans update -s completed`) or when a
-closure was rejected. The body carries the two binding rules; this
-file carries the worked contract: exact section shapes, commands,
-and the type-specific proof table.
+closure was rejected. The body lists the gate per type; this file
+carries the worked contract: exact section shapes, commands, and the
+type-specific proof.
 
-## Rule 1: task and subtask closure
+## Proof of Work shape (every type)
 
-A task or subtask cannot close without a `## Proof of Work` section
-in its body. The section is the evidence the verify gate ran,
-separate from `## Summary of Changes` (which records what changed).
-It must contain, at minimum:
+A bean cannot close without a `## Proof of Work` section in its body.
+The section is the evidence the verify gate ran, separate from
+`## Summary of Changes` (which records what changed). It contains, at
+minimum:
 
 - The exact commands run (build, test, lint, smoke check -
   whatever applies).
 - The observed result for each command (exit status, key signal:
   counts, pass/fail, output fingerprint).
-- Type-specific proof, in addition to the project's own gates:
-  - `task` / `subtask`: at least one working unit test covering the
-    behavior the bean changed, shown with its pass output.
-  - `feature`: a working integration or e2e test covering the use
-    cases (BDD style - scenarios in Given/When/Then naming or
-    structure), shown with its pass output.
+- The type-specific proof below, in addition to the project's own gates.
 - A `Residual:` line - named leftovers, or `none`.
+
+## Type-specific proof
+
+- **Task:** at least one working unit test covering the behavior the
+  bean changed, shown with its pass output. Plus lint and the project's
+  checks.
+- **Bug:** two parts. Dev gates: a test that reproduces the bug (red
+  before the fix, green after), lint, and the project's checks. Bug
+  gone: a manual check or an E2E test of the original failure, shown
+  with its output. A bug is a leaf and closes as one chunk.
+- **Feature:** every child task is `completed` or `scrapped` (same
+  command as the epic check below), and the Proof of Work shows a
+  manual test or an E2E/BDD test of the use case passing (scenarios in
+  Given/When/Then naming or structure).
+- **Epic:** see "Epic closure" below.
+- **Milestone:** every epic under it is `completed` or `scrapped`
+  (`beans list --json --parent <milestone-id> --no-status completed
+  --no-status scrapped` prints nothing), and the Proof of Work names
+  the shippable checkpoint check that passed.
 
 If `## Proof of Work` is missing, the closure is rejected. Append it
 first, then mark completed:
@@ -40,14 +54,16 @@ Placeholders stand for the project's own entry points; an example
 never presumes a stack. The verify gate itself stays binding: red
 gate = fix the root cause; cannot verify = leave `in-progress`.
 
-## Rule 2: epic closure
+## Epic closure
 
-An epic cannot be closed while any of its tasks or subtasks are
-still open, and cannot be closed without full end-to-end tests plus
-`## Proof of Work`. Two-part gate:
+An epic cannot be closed while any of its features, bugs, or tasks
+are still open. A goal epic also cannot be closed without full
+end-to-end tests plus `## Proof of Work`. A bugs or tooling epic closes
+once all children are closed, each with its own proof; it needs no extra
+E2E run. Gate:
 
-- **No open children.** Every task and subtask under the epic must
-  be `completed` or `scrapped` before the epic itself can move to
+- **No open children.** Every feature, bug, and task under the epic
+  must be `completed` or `scrapped` before the epic itself can move to
   `completed`. Check with:
 
   ```bash
@@ -56,7 +72,7 @@ still open, and cannot be closed without full end-to-end tests plus
   # Empty output → safe to close the epic.
   ```
 
-- **Full end-to-end tests + `## Proof of Work`.** The epic's proof
+- **Goal epic only: full end-to-end tests + `## Proof of Work`.** The epic's proof
   is integration-level: evidence the goal as a whole was reached
   end-to-end. Append a `## Proof of Work` section whose commands
   cover:

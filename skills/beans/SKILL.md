@@ -5,8 +5,9 @@ description: >-
   alongside your code. Flat-file issue tracker for humans and agents. Every
   new bean starts as `draft` and must pass deep-research triage before
   promotion to `todo`. If you find a bug, document it as a draft, triage
-  first, do not patch first. Tree structure: epic (one goal per session) ->
-  task (one requirement) -> subtask (~10-min delegatable work). Rule: cite
+  first, do not patch first. Tree structure: milestone (optional) -> epic
+  (kinds goal, bugs, tooling; one in progress at a time) -> feature (use
+  case) -> task (one worker chunk); bugs are leaves. Rule: cite
   beans by title in every human-facing artifact (chat, commits, PRs, docs);
   bean IDs appear only inside CLI commands. Use when you need to track work
   items, create tasks, manage bugs, organize epics, or query project state
@@ -54,39 +55,49 @@ section before creating beans.
 
 ### Tree structure
 
-Every bean lives in the type tree below. Bean `type` values are
-`milestone` / `epic` / `feature` / `task` / `bug`.
+Bean `type` values are `milestone` / `epic` / `feature` / `task` / `bug`.
 
 | Level | What it represents | Bean `type` | Children |
 |---|---|---|---|
-| **Milestone** (optional) | A shippable checkpoint ("v1 works as a user"). Root only. | `milestone` | N epics |
-| **Epic** | One GOAL - business/end-user outcome the project loops on until reached. | `epic` (program root: parentless `epic`, optionally under a milestone) | N features/tasks |
-| **Feature** | One use case - a definable business/end-user requirement. | `feature` | N tasks |
-| **Task** | One technical unit a worker agent delivers to complete a feature. | `task` or `bug` | none - leaf |
-| **Subtask** | One ~10-minute piece of well-scoped, delegatable work. Hand it to a small subagent. | AC checkboxes inside the owning task (NOT a bean - the CLI rejects a task under a task) | none |
+| **Milestone** (optional) | Groups epics. Holds at most one epic of each kind. Root only. | `milestone` | epics |
+| **Epic** | Required parent of every feature, bug, and task. Parentless only when there is no milestone. Carries one kind tag. | `epic` | features, bugs, tasks |
+| **Feature** | A business requirement written as a use case or user story. | `feature` | tasks |
+| **Task** | A dev chunk for one worker agent (coding, testing). Acceptance criteria are checkboxes inside it. | `task` | none |
+| **Bug** | A defect fixed directly as one chunk. | `bug` | none |
 
-The hierarchy is enforced by the `parent` field - and by the CLI, which
-REJECTS illegal parent/type combos at create time with an explicit error.
-Enforcement matrix from beans v0.4.2 source (`ValidParentTypes` in
-`internal/beancore/links.go`; probe with one throwaway create per level
-before any bulk import; the CLI error is ground truth over any documented
-convention): `milestone` parent ∈ {} (root only, nil); `epic` parent ∈
-{milestone}; `feature` parent ∈ {milestone, epic}; `task`/`bug` parent ∈
-{milestone, epic, feature}; a `task`/`bug` can NEVER be a parent. One
-program = ONE parentless epic (the GOAL); its `## DECIDED` section
-records program-level re-scope rules, never a milestone or side file.
-Milestones are optional and only make sense for a versioned product
-("v1"), not a single-goal project. A "support" epic is legal as a second epic under the same milestone:
-technical non-business work such as lints, tests, tooling, git or CI
-problems. It is not the session GOAL; keep one-goal-per-session
-(below) for session focus. If a flat task later
-genuinely needs bean children, convert it in place - `beans update <id>
--t epic` flips the type and preserves id/history (verified against the
-CLI), making child creation legal. Probe any
-hierarchy claim before relying on it. A documented convention the CLI
-rejects poisons every recipe built on it. Where the CLI forbids an
-extra level, keep 10-minute granularity as countable acceptance-criteria
-checkboxes in the owning task instead of a separate bean.
+Epic kinds, set at create time with `--tag`:
+
+- `goal`: the project goal. Holds features, which hold tasks. Its
+  `## DECIDED` section records program-level re-scope rules, never a
+  milestone or a side file.
+- `bugs`: holds bugs and tech-debt tasks. A bug too big for one chunk
+  becomes a feature in this epic.
+- `tooling`: holds tasks for tool, skill, and process improvements.
+
+The CLI does not enforce one epic per kind per milestone. Check before
+you create one: `beans list -q --parent <milestone-id> -t epic --tag
+<kind>` prints 0 or 1 ids.
+
+Which type to pick:
+
+- Business requirement or user story: `feature` under the goal epic.
+- Defect: `bug` under the bugs epic. Too big for one chunk: `feature`.
+- Dev chunk for one worker agent: `task`.
+- Tech debt: `task` under the bugs epic.
+- Tool, skill, or process improvement: `task` under the tooling epic.
+
+The hierarchy is enforced by the `parent` field and by the CLI, which
+REJECTS illegal parent/type combos at create time. Matrix from beans
+v0.4.2 source (`ValidParentTypes` in `internal/beancore/links.go`; the
+CLI error is ground truth over any documented convention, so probe one
+throwaway create per level before a bulk import): `milestone` parent ∈
+{} (root only); `epic` parent ∈ {milestone}; `feature` parent ∈
+{milestone, epic}; `task`/`bug` parent ∈ {milestone, epic, feature}; a
+`task`/`bug` can NEVER be a parent (a task under a bug is refused).
+Probed: bug under epic OK, bug under feature OK, task under feature OK.
+A flat task that later needs bean children converts in place: `beans
+update <id> -t feature` flips the type and keeps id and history. Scrap
+only dead goals.
 
 Bulk-import recipe (ids are CLI-generated, so never assume them): create
 ALL beans in pass 1 recording returned ids to a map; wire `--parent` /
@@ -95,25 +106,27 @@ part of a batch, re-run as an idempotent repair script that reads the id
 map and skips already-created beans.
 
 ```
-milestone (optional, root - "v1")
-├─ epic (THE GOAL)
-│  ├─ feature (end-user use case)
-│  │  ├─ task (worker-delivered unit)
-│  │  └─ bug
-│  └─ task
-└─ epic "support" (lints, tests, tools - sibling, not the GOAL)
+milestone (optional, root)
+├─ epic [goal]
+│  └─ feature (use case)
+│     └─ task (worker chunk)
+├─ epic [bugs]
+│  ├─ bug
+│  ├─ task (tech debt)
+│  └─ feature (bug too big for one chunk)
+│     └─ task
+└─ epic [tooling]
+   └─ task
 ```
 
-Subtasks are NOT beans (the CLI rejects a task under a task) - split a
-task by adding acceptance-criteria checkboxes to its body, or create a
-`feature` grouping when a requirement genuinely needs child beans.
+### Session law: one epic in progress
 
-### One goal per session
-
-An epic IS the session's goal. Pick **at most one** active epic and loop
-on it until the goal is reached or scrapped. `beans list --ready` is the
-heartbeat; the epic is done when its acceptance criteria are checked and
-the last child is `completed`.
+Only one epic is `in-progress` at a time. Loop on it until its goal is
+reached or scrapped; `beans list --ready` is the heartbeat. A bug or
+tooling idea found during work goes to the bugs or tooling epic of the
+same milestone as a `draft` and waits. If that epic does not exist,
+create it as a `draft` first. PR size follows the triage estimate (step
+3 of Triage); the PR rule lives in the `git` skill.
 
 ### Status progression: every bean starts as `draft`
 
@@ -147,10 +160,20 @@ or human triaging it must:
 2. **Deep research** - read the affected code, relevant docs, spec,
    prior art. Use online research (web search, Context7, vendor docs)
    when in-repo evidence isn't enough. Cite sources in the body.
-3. **Scope the work** - split into tasks / subtasks. A requirement
-   that is one fat bean is a smell; it should be an epic + children.
+3. **Scope the work** - split into tasks. A requirement that is one fat
+   bean is a smell; it should be a feature + child tasks. Write one line
+   `Estimate: <N>h human dev` in the body of every bean you promote
+   (task, bug, feature, epic). A feature or epic estimate is the sum of
+   its children; update it when children change. A draft without the
+   line is not ready for `todo`.
 4. **Write acceptance criteria** - `- [ ]` checkboxes an outside
-   reviewer can independently verify.
+   reviewer can independently verify. A task is one worker agent run,
+   and each criterion has a check the worker can run. No fixed count.
+   Split a task into sibling tasks under the same feature when its
+   criteria serve different user goals, when the owner would rank them
+   differently, when the worker cannot run one check for them, or when
+   its estimate is too big for one run. A long list is a sign to look
+   for a split, not a limit.
 5. **Discover skills for the coding agent** - when the leaf will be
    implemented by a coder, scan the project's and the user's skill roots
    (`.agents/skills/`, `~/.agents/skills/`, and any agent-specific
@@ -165,7 +188,7 @@ or human triaging it must:
    ```
 
    Do not hardcode a language or project pack. Re-discover per leaf.
-   Coding subtasks without this section are not ready for `todo`.
+   Coding tasks without this section are not ready for `todo`.
    Passing a skill means naming its PATH in the dispatch and instructing
    the worker to read it fully before editing. Summarizing the skill's
    rules into the task context is NOT passing it: the summary drops
@@ -203,10 +226,17 @@ ticket:
      and summarized with paths.
   3. **Online research** - upstream docs/issues/specs consulted when
      in-repo evidence is insufficient; links recorded.
-  4. **Scope** - tasks/subtasks split, ~10-min granularity at the
-     bottom, with blockers wired via `--blocked-by`.
+  4. **Scope** - tasks split so one worker agent delivers each, with
+     blockers wired via `--blocked-by`, and the estimate line.
   5. **Acceptance criteria** - `- [ ]` checkboxes, independently
-     verifiable.
+     verifiable. When the change touches error handling or a fallback
+     path, add a before/after table: each path that reaches the change,
+     its result before, its result after. Add the criterion "every input
+     that succeeded before still succeeds" unless the request says
+     otherwise. When the change adds a side effect on shared state (a
+     cache, an index, a queue, a file), list every other writer of that
+     state, scheduled jobs included, and cite the config that shows
+     which of them run in production.
   6. **Skills for coder** - when the leaf is for a coding agent:
      `## Skills for coder` with discovered skill paths (see triage
      step 5). Skip only for pure docs/ops leaves with no code edits.
@@ -223,7 +253,7 @@ A coding leaf without `## Skills for coder` is also a triage failure.
 Do not patch first. Do not jump to `todo` or `in-progress`. Do not "just fix it" because the test caught it.
 
 1. **Stop coding.** Keep the evidence (httpyac logs, worker logs, failing test output).
-2. **Document** - `beans create "<short title>" -t bug -s draft`. Body: what failed, expected vs actual, ids, times, stack, evidence paths.
+2. **Document** - `beans create "<short title>" -t bug -s draft --parent <bugs-epic-id>` (no bugs epic in this milestone: create it first as a `draft`, see Session law). Body: what failed, expected vs actual, ids, times, stack, evidence paths.
 3. **Triage** - deep research (code, contract, docs). Write acceptance criteria. Split if needed. Then `beans update <id> -s todo`.
 4. **Claim** - only after triage: `beans update <id> -s in-progress`. Then implement.
 
@@ -301,19 +331,13 @@ A repo may add its own beans lint that checks more than the CLI; if it
 has one, run it after every bean change. Check that a skill path exists
 on disk before writing it into a bean body.
 
-A mis-typed bean (a `task` that needs children) converts IN PLACE with
-`beans update <id> -t epic`; id, body, and history survive. Scrap and
-recreate orphans the audit trail - reserve scrapping for genuinely dead
-goals.
-
 When a triage verdict arrives AFTER a fix pass already shipped, append
 it to the same bean body and run the delta as a follow-up pass under
 that bean. Do not open a second bean for the same scope, and do not
 drop the stricter verdicts because a first pass already went green.
 
-For epics, steps 8–9 are replaced by: end-to-end tests covering the full epic +
-a `## Proof of Work` section that exercises the goal as a user would.
-See **Closure gates (binding)** below.
+For a bug, feature, or epic, steps 8-9 use that type's gate (see
+**Closure gates (binding)**).
 
 ### Triage-to-claim (binding)
 
@@ -326,32 +350,25 @@ See **Closure gates (binding)** below.
 
 ### Closure gates (binding)
 
-Two rules. Both apply to every `beans update -s completed` call. A bean
-that fails either rule stays in `in-progress` (or `draft`/`todo` if
-triage never finished); `scrapped` is the only honest exit when the
-work cannot be completed.
-
-**1. A task or subtask cannot be closed without a `## Proof of Work`
-section in its body** - the commands run, their observed results,
-type-specific proof (a passing unit test for `task`/`subtask`; a
-passing integration/e2e test for `feature`), and a `Residual:` line.
-If it is missing, the closure is rejected: append it first, then mark
-completed. Exact section shape and command examples:
+Every `beans update -s completed` call needs a `## Proof of Work`
+section in the body: commands run, observed results, type-specific
+proof, and a `Residual:` line. A bean that fails its gate stays
+`in-progress` (or `draft`/`todo` if triage never finished); `scrapped`
+is the only honest exit when the work cannot be completed. No Proof of
+Work, no `completed`. Section shapes and commands:
 [`references/closure-gates.md`](references/closure-gates.md).
 
-**2. An epic cannot be closed while any of its tasks or subtasks are
-still open, and cannot be closed without full end-to-end tests +
-`## Proof of Work`.** Check for open children with
-`beans list --json --parent <epic> --no-status completed --no-status
-scrapped` - empty output means safe. The epic's proof is
-integration-level: full suite, e2e/smoke that exercises the goal as a
-user would, and for build/deploy epics the live artifact. A goal that
-says "ships feature X" without exercising X end-to-end is not proven;
-no e2e harness exists means saying so under `Residual:` - silent
-omission is a violation.
-
-These proof rules apply to **every** bean type: no Proof of Work, no
-`completed`.
+- **Task:** unit tests, lint, and the project's checks.
+- **Bug:** the dev gates (a test that reproduces the bug, lint, the
+  project's checks) and a manual or E2E proof that the bug is gone.
+- **Feature:** all child tasks completed, and a manual test or an
+  E2E/BDD test of the use case passing.
+- **Epic:** no open child (`beans list --json --parent <epic-id>
+  --no-status completed --no-status scrapped` prints nothing). A goal
+  epic also needs the full suite and E2E that exercise the goal as a
+  user would; no e2e harness means saying so under `Residual:`. A bugs
+  or tooling epic needs nothing more, since each child has its own proof.
+- **Milestone:** see the reference.
 
 ## Anti-Patterns
 
@@ -367,8 +384,8 @@ Process and CLI hygiene - not the closure rules, which live in
 | Use `--body-file` for small changes | Use `--body-replace-old/new` for targeted edits |
 | Forget to update status when starting work | Set `-s in-progress` when claiming a task |
 | Leave beans in `in-progress` when done | Always close with `-s completed` or `-s scrapped` |
-| Two active epics in one session | One GOAL per session, loop until reached |
-| Bug found, patch immediately | `beans create -t bug -s draft`, document, triage, claim |
+| Two epics in progress at once | One epic in progress, loop until reached; park new ideas as drafts in the bugs or tooling epic |
+| Bug found, patch immediately | `beans create -t bug -s draft --parent <bugs-epic-id>`, document, triage, claim |
 | Close work leaving state artifacts behind, or set statuses without the CLI | Session-end sweep: PR title/body match HEAD, `beans list`, close or scrap every bean the work covers; epic title non-empty, no orphan drafts |
 | Append `--body-append` PoW before checking the worker's claims | Parent re-runs gates + reads the diff FIRST; PoW records YOUR gate output, not the worker's report |
 | Hand-edit `.beans/*.md` to attach a comment | `beans update --body-append "## LABEL (context): ..."` - no comment subcommand exists; the CLI owns the file |
