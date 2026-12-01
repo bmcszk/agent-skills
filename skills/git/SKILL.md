@@ -47,11 +47,14 @@ phantom PR wastes the human gate. Prevention: one branch per PR, and
 never park later-phase commits on a branch whose PR is awaiting merge.
 Group features into ONE PR when they belong together (gate + port on
 one feature = one PR; a RED gate alone is a separate PR only when the
-port cannot exist without master-side fixtures). One PR per epic is
-the granularity law; when an epic is genuinely too big for one review,
-group reasonably similar tasks into one PR - never one PR per feature
-or task (a PR wave of small PRs rots as a group and buries the human
-gate under ceremony). Mid-flight work opens
+port cannot exist without master-side fixtures). Size PRs by estimate, never one PR per
+task. One PR per epic when the epic is about 8 human dev hours or less.
+A larger epic gets one PR per feature, or per group of features (or of
+bugs or tasks in a bugs or tooling epic) that adds up to about 8 human
+dev hours. Read the estimate from the `Estimate: <N>h human dev` line
+the beans triage wrote in the epic or feature body. Open the PRs of one
+epic one after another, not all at once (a wave of small PRs rots as a
+group and buries the human gate under ceremony). Mid-flight work opens
 as a DRAFT: `gh pr create --draft` while the work is still in progress,
 and flipping to ready-for-review (`gh pr ready <n>`) is the LAST step -
 taken only when the work is complete, gates are green, and the PR is
