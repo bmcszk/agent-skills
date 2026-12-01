@@ -39,8 +39,8 @@ epic (draft)  → research the goal, set acceptance criteria → todo
 
 For each bean you triage, append to its body:
 
-- The acceptance criteria (≤3 per task; epic and feature criteria are
-  whatever the goal or use case needs).
+- The acceptance criteria (rules and when to split a task: Triage step
+  4 in the `beans` skill).
 - The `Estimate: <N>h human dev` line (rule: Triage in the `beans` skill).
 - The `--blocked-by` children that depend on earlier work.
 - A `## Triage notes` section with cited research.

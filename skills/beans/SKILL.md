@@ -97,7 +97,7 @@ throwaway create per level before a bulk import): `milestone` parent ∈
 Probed: bug under epic OK, bug under feature OK, task under feature OK.
 A flat task that later needs bean children converts in place: `beans
 update <id> -t feature` flips the type and keeps id and history. Scrap
-and recreate only for genuinely dead goals.
+only dead goals.
 
 Bulk-import recipe (ids are CLI-generated, so never assume them): create
 ALL beans in pass 1 recording returned ids to a map; wire `--parent` /
@@ -118,9 +118,6 @@ milestone (optional, root)
 └─ epic [tooling]
    └─ task
 ```
-
-A task is split by adding acceptance-criteria checkboxes to its body,
-or by turning the requirement into a `feature` with child tasks.
 
 ### Session law: one epic in progress
 
@@ -170,7 +167,13 @@ or human triaging it must:
    its children; update it when children change. A draft without the
    line is not ready for `todo`.
 4. **Write acceptance criteria** - `- [ ]` checkboxes an outside
-   reviewer can independently verify.
+   reviewer can independently verify. A task is one worker agent run,
+   and each criterion has a check the worker can run. No fixed count.
+   Split a task into sibling tasks under the same feature when its
+   criteria serve different user goals, when the owner would rank them
+   differently, when the worker cannot run one check for them, or when
+   its estimate is too big for one run. A long list is a sign to look
+   for a split, not a limit.
 5. **Discover skills for the coding agent** - when the leaf will be
    implemented by a coder, scan the project's and the user's skill roots
    (`.agents/skills/`, `~/.agents/skills/`, and any agent-specific

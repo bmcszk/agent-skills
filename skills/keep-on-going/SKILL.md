@@ -170,9 +170,8 @@ and type-specific proof, listed per type in
 Levels, epic kinds, and the type to pick:
 [`beans` Tree structure](../beans/SKILL.md#tree-structure). The whole
 tree starts as `draft`. Triage waves move epic, then features, then
-tasks from `draft` to `todo` as research completes. A task body has at
-most 3 acceptance criteria. If it needs more, split it into sibling
-tasks.
+tasks from `draft` to `todo` as research completes. When to split a
+task: [`beans` triage step 4](../beans/SKILL.md#triage--deep-research).
 
 Coding tasks must also include **`## Skills for coder`**: skill
 paths discovered for that leaf (stack + task), so the coding agent

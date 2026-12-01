@@ -53,10 +53,9 @@ beans create "Wire auth into API"  -t task -s draft --parent myproj-feat1
 ```
 
 **Rule:** scope each task so one entry-level worker agent completes it
-without asking questions. If a task grows past ~3 acceptance criteria,
-split it into sibling tasks under the same feature. Acceptance criteria
-stay as checkboxes in the task body. The CLI rejects a task under a task
-or under a bug.
+without asking questions. When to split a task: Triage step 4 in the
+`beans` skill. Acceptance criteria stay as checkboxes in the task body.
+The CLI rejects a task under a task or under a bug.
 
 ## Retype an existing tree (house hierarchy changes)
 
