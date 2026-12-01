@@ -206,7 +206,14 @@ ticket:
   4. **Scope** - tasks/subtasks split, ~10-min granularity at the
      bottom, with blockers wired via `--blocked-by`.
   5. **Acceptance criteria** - `- [ ]` checkboxes, independently
-     verifiable.
+     verifiable. When the change touches error handling or a fallback
+     path, add a before/after table: each path that reaches the change,
+     its result before, its result after. Add the criterion "every input
+     that succeeded before still succeeds" unless the request says
+     otherwise. When the change adds a side effect on shared state (a
+     cache, an index, a queue, a file), list every other writer of that
+     state, scheduled jobs included, and cite the config that shows
+     which of them run in production.
   6. **Skills for coder** - when the leaf is for a coding agent:
      `## Skills for coder` with discovered skill paths (see triage
      step 5). Skip only for pure docs/ops leaves with no code edits.

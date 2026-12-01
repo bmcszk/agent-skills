@@ -380,8 +380,12 @@ A leaf that deletes or migrates data, touches auth, payments, or CI
 config, or changes a public API gets one review before close, by a
 second agent on a different model than the one that wrote the change.
 If no other model is available, a fresh agent on the same model.
-Unsure whether the leaf is risky? Review it. The reviewer sees the
-diff and the acceptance criteria, not the author's reasoning.
+Unsure whether the leaf is risky? Review it. The reviewer gets the
+diff, the original request, and the pre-change version of every
+function the diff touches. It does not get the author's acceptance
+criteria or reasoning: a reviewer handed the author's criteria
+confirms them, a wrong one included. Its first question: what worked
+before the change and fails now?
 Findings become draft beans with evidence, never chat remarks.
 A clean review appends "reviewed by <agent>, no findings" to the
 bean's `## Proof of Work`, so the PoW proves the review ran.
