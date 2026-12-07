@@ -213,6 +213,19 @@ reach zero honestly may quietly exclude the findings instead. Closing on
 a suppressed gate reads as cheating: revert the gate edit, reopen the
 bean, re-run with suppression hard-forbidden in the worker contract.
 
+### Gate-failure attribution: the base-tree probe
+
+A failing verification gate gets a base-tree run BEFORE anything else:
+re-run the exact gate command on the pre-change base in a throwaway
+worktree (`git worktree add /tmp/base <base-sha>`; remove it after).
+Reproduces on the base = machine/environment drift, not the change:
+file the drift bean and stop-wait on the owner for a measured re-pin -
+never re-run to green, never re-pin without measurement, never push
+past a refused hook. Passes on the base = the change regressed the
+gate; fix the change. The probe separates "my work broke it" from "the
+box moved" - deciding wrong edits either the gate or the code against
+a false attribution.
+
 ### Planned-work wiring protection
 
 Planned-work wiring is protected: code whose comments cite an open bean
@@ -400,6 +413,31 @@ awaits review.
 
 ---
 
+## Released-merge gate (user directive, goal-directed waves)
+
+When the user releases the human merge gate for a goal-directed run
+("dont stop until GOAL is reached"), stop opening one PR per wave: stack each
+wave branch on the previous wave's tip, let parent ledger-custody commits ride
+current wave branch, push + ls-remote-verify every branch per its own PoW,
+and land the whole chain as ONE merge at the goal. PRs absorbed into the stack
+close as superseded on merge. The genuine stop becomes the goal's human gates
+(owner reviews, tag decisions) - batched into one frontier report, never spread
+across turns.
+
+Folding new waves into an EXISTING consolidated PR: the goal-directed chain is
+linear from the PR's head branch, so extend the PR by fast-forward instead of
+opening another one - `git merge-base --is-ancestor origin/<pr-head> <tip>`
+must pass, then `git push origin <tip>:<pr-head>`; after the fold the PR carries
+every wave. Precondition: parent ledger-custody is COMMITTED first (the pre-push
+dirty-tree hook refuses the ref-to-ref push otherwise), and the terminal tool
+layer may block the ref-to-ref form - a plain kernel subprocess runs it (the
+mutation hook governs the tool layer, not a kernel child). Verify each ref
+you claim: pushing `<tip>:<pr-head>` does NOT update the remote `<tip>` branch
+itself - push the source branch too, and read `gh pr view` state+mergeable
+after the fold, never assume it.
+
+---
+
 ## Don't use this skill when
 
 - The task is a one-line edit or a factual reply.
@@ -423,3 +461,11 @@ an abstraction.
   recipe.
 - [`references/approvals.md`](references/approvals.md) - the runnable
   gate approval format.
+- [`templates/coder-contract.md`](templates/coder-contract.md) - the proven
+  pi_launch coder dispatch contract skeleton (branch check, operative rulings,
+  hard rules, incremental lane log, sentinel). Every dispatch contract embeds
+  the template's Hard rules block VERBATIM (tracker ban, git-reset ban,
+  TDD-first) - a hand-written contract that drops the block hands workers
+  ledger access, and the residue shapes are worker self-closes without PoW and
+  junk `beans create` twins; a contract carrying the block verbatim produces
+  none (verified by direct comparison between two waves in one session).

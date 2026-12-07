@@ -35,8 +35,15 @@ nothing while doing the wrong thing.
   moving onto an existing path, diff the index, not the worktree.
 - Multi-line commit messages go through a file (`git commit -F`),
   never `-m` with escaped newlines; same for `gh --body`.
-- `pkill -f` matches the probe's own command line. Bracket one
-  character (`pkill -f "[s]erver"`) to exclude the probe.
+- `pkill -f`/`pgrep -f` match the calling shell's own command line: the
+  pattern text sits inside the wrapper's eval. Bracket one character
+  (`pkill -f "[s]erver"`) for kills as well as probes: an unbracketed
+  kill SIGTERMs the calling shell itself and the cleanup dies
+  mid-sequence instead of landing.
+- `cmd | head; echo $?` reports head's exit status, not the command's:
+  checking a gate or probe through a pipe reads 0 while the real command
+  failed. Run the command bare and read `$?` on its own line; pipe only
+  for display after the status is captured.
 - Importing a script runs its module-level code: write every input
   file the consumer reads before launching it, not after.
 - Tilde never expands after `=`; write `$HOME` in assignments.

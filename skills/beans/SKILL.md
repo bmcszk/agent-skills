@@ -86,6 +86,10 @@ Which type to pick:
 - Tech debt: `task` under the bugs epic.
 - Tool, skill, or process improvement: `task` under the tooling epic.
 
+Structure law: run the tree as **milestone → epic(kind) → feature → task**, bugs as leaves. Every epic carries exactly one kind tag (`--tag goal|bugs|tooling` - an epic without one is a structural defect) and is parented under a milestone; every feature, bug, and task has a parent - a parentless leaf is a structural defect, and a feature is never a child of a feature (a completed `feature` that is really one chunk converts in place with `update -t task` to sit under its feature). An epic promoted to todo carries an `## Acceptance criteria` section (repo lints check for it). When the owner redefines the shape, restructure the whole ledger to the
+new shape instead of keeping legacy eras as parallel active structure;
+the restructure campaign procedure: [references/ledger-triage-campaign.md](references/ledger-triage-campaign.md).
+
 The hierarchy is enforced by the `parent` field and by the CLI, which
 REJECTS illegal parent/type combos at create time. Matrix from beans
 v0.4.2 source (`ValidParentTypes` in `internal/beancore/links.go`; the
@@ -328,8 +332,11 @@ plus green gates prove coverage, not substance: re-read the diff of
 every fixed file before closing a sweep.
 
 A repo may add its own beans lint that checks more than the CLI; if it
-has one, run it after every bean change. Check that a skill path exists
-on disk before writing it into a bean body.
+has one, run it after every bean change. Its rules can be staler than
+this skill; when a repo lint conflicts with the structure law, conform
+the gate, never the ledger - the conformance procedure:
+[references/closure-gates.md](references/closure-gates.md). Check that a
+skill path exists on disk before writing it into a bean body.
 
 When a triage verdict arrives AFTER a fix pass already shipped, append
 it to the same bean body and run the delta as a follow-up pass under

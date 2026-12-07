@@ -45,6 +45,15 @@ the PR; if one is already open, close it as superseded (say where the
 content landed), delete the branch, and tell the user immediately - a
 phantom PR wastes the human gate. Prevention: one branch per PR, and
 never park later-phase commits on a branch whose PR is awaiting merge.
+
+Ledger-custody commits (the tracker's own files) may ride master direct
+where the project allows it - but custody covers the tracker's own files
+ONLY: a script, gate, hook, or CI change (a repo lint script included),
+even when delegated to a worker and parent-verified, goes through a PR.
+A direct master push of a code change hides it from the human review
+gate, which is exactly the miss this exception boundary exists to
+prevent.
+
 Group features into ONE PR when they belong together (gate + port on
 one feature = one PR; a RED gate alone is a separate PR only when the
 port cannot exist without master-side fixtures). Size PRs by estimate, never one PR per
@@ -182,6 +191,32 @@ CI status is part of the work, not an afterthought:
   pushed red commit rots every branch that shares its files.
 - Watch from push: `gh pr checks <PR>` (or `gh run watch`). No "looks
   done" without the checks line: every job `pass`.
+- Never read a push's verdict through `| tail` (or any tail that keeps
+  one line): a rejecting pre-push hook prints its evidence several lines
+  above the final summary, the tail swallows it, and the push reads as
+  landed when the remote never moved. Run the push bare or capture full
+  output to a file, then confirm the remote tip with `git ls-remote
+  origin <branch>` - it must print the new HEAD sha before any checks
+  or PR claim built on it.
+- Checks evidence is RUN-scoped, not push-scoped: after a push,
+  `gh pr checks` can still show the previous run's green against the old
+  head. Match the run's headSha to local HEAD (`gh run list --branch
+  <b> --json headSha,status,conclusion`) before quoting green; no run for
+  the new sha means the push never landed.
+- "No checks reported" is ambiguous - resolve it with the head SHA's
+  check-suite count before diagnosing anything:
+  `gh api repos/<org>/<repo>/commits/<head-sha>/check-runs --jq .total_count`.
+  Zero means GitHub never created check suites for the PR at all (a
+  dropped pull_request event), not lagging reporting; a nonzero count
+  with an empty `gh pr checks` is reporting lag, just wait.
+  `mergeable: UNKNOWN` right after PR creation means the merge ref is
+  not computed yet and pull_request workflows wait on it - poll
+  `gh pr view --json mergeable` until it resolves before concluding
+  anything. When check-suites stay at zero across open, reopen,
+  synchronize, an empty trigger commit, AND a fresh branch name, GitHub
+  delivery is down for that repo: stop, report the local-gate evidence
+  as the health proof, and hand the Actions tab (billing banner,
+  disabled workflow) to the user.
 - Red = stop and fix the root cause; never merge red, never re-run to
   green a flake without understanding the flake.
 - One fix = one new commit; do not amend pushed commits.
@@ -243,6 +278,11 @@ against it, never against master's tip. The `merge-base` recipe, the
 `--fork-point` fallback when no reflog knows the old tip, and the
 diff/history views at the fork: read
 [references/merge-rebase-conflicts.md](references/merge-rebase-conflicts.md).
+
+Landing work built on a DIFFERENT history (a rewrite PR onto a fork whose
+master carries upstream's) is not a merge problem at all - one squashed
+commit on the target base; the full recipe and its pitfalls:
+[references/unrelated-histories.md](references/unrelated-histories.md).
 
 ## Fixing conflicts
 
