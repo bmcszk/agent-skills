@@ -27,6 +27,22 @@ themselves; the laws still cover language and wording.
   command output - not against memory of similar cases.
 - Research before claim: an external fact is verified online before
   it is asserted; an unverified claim is named as a hypothesis.
+- Audit answers go by sweep, not memory: when the user challenges an
+  architectural claim (split correctness, coverage, compliance),
+  re-verify against the tree (grep for concrete counterexample symbols,
+  count the real inventory) and answer with the sweep's numbers plus
+  the named remaining gaps. A defensive "yes, trust me" reads as
+  evasion, and an honest "real for X, tracked gap in Y" with evidence
+  reads as an audit. Unverified stale facts in your own earlier report
+  get corrected explicitly, never defended.
+- Live-state claims (remote refs, PR or CI status, anything the user
+  can change concurrently) carry the query instant in UTC and a
+  staleness line: `state as of <HH:MM:SSZ>; anything done after that
+  is not reflected`. Re-verify immediately before send and deliver
+  one canonical block. A delta narration across the user's own
+  actions reads as a moving goalpost, and a claim that contradicts
+  the reader's screen is false to the reader even when the query was
+  accurate at its instant.
 
 ## Language
 
@@ -39,6 +55,15 @@ themselves; the laws still cover language and wording.
 
 - A longer reply closes with a TLDR section stating the outcome in at
   most three sentences. Short confirmations skip the block.
+- TLDR carries URLs: every PR the TLDR names appears with its full
+  URL (`https://github.com/.../pull/<n>`) inside the TLDR itself -
+  never a bare number, never "both PRs" with the links left in the
+  body. A reader who reads only the TLDR still gets every link.
+- Every PR mention must include the full PR URL
+  (`https://github.com/.../pull/<n>`), never a bare number.
+- Every visual PR mention must reference the screenshot in the PR
+  body (via absolute raw.githubusercontent.com URL) so reviewers see
+  it inline without clicking through.
 - Affirmative wording: state what IS done or required. Removal
   narration and "do not" phrasing stay out of written artifacts; the
   smallest statement carries the rule.
@@ -50,13 +75,32 @@ themselves; the laws still cover language and wording.
   what unblocks what. Machinery stays in lane logs, one line here at
   most.
 
+## Documents
+
+Prose documents you author for the project (PRD, ADR, spec, README,
+design note) get an unslop + ponytail pass before they are committed
+or handed over: load both skills, rewrite the document in place under
+their rules, and treat the pass as part of done. Ponytail trims to
+the smallest text that carries the same binding content; unslop
+removes the AI tells. Neither pass may drop requirement ids,
+verification clauses, decision records, or the risks register.
+
 ## Own the failure
 
 When the user reports a failure in your work, the reply states the
 exact mechanism with evidence, which part was your error versus the
 tool working as designed, and the structural cure - then the cure
 ships in the same session and the lesson lands in the governing
-skill. Evidence over apology.
+skill. Evidence over apology. When a failure has recurred, the user
+expects a forward reliability statement, not only a fix report: name
+each known failure mode with its current status (eliminated, bounded,
+or still open with its blast radius) and an honest confidence for the
+next occurrence - a fix list without the failure-mode table does not
+answer 'will this happen again?'. A prediction of reliability made in
+a failure review must be checked against the registry/logs the same
+way any other claim is; the evidence that surfaced the root cause
+lives in job records (last-error lines, kill timestamps), not in
+assumptions about the scheduler.
 
 ## Tracker and boundary laws
 
@@ -73,3 +117,10 @@ skill. Evidence over apology.
   covers exactly the question asked; scope extensions get stated
   options and a wait, not a running artifact the user has to find
   and remove.
+- Resource ownership: every browser stack, tab, server, or background
+  process the agent starts is the agent's responsibility to close
+  when the job ends - even on a failed or recovered run. Cleanup is
+  verified by listing processes and listening ports, never assumed;
+  leftover wrappers get killed by explicit PID, and the standing
+  janitor (an idle reaper timer) is a backstop, not an excuse to
+  leave something running.

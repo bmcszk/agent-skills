@@ -87,3 +87,14 @@ E2E run. Gate:
 A goal that says "ships feature X" without exercising X end-to-end
 is not proven. No e2e harness exists? Say so under `Residual:` with
 the reason - silent omission is a violation.
+
+## Repo lint conformance (gate restructure)
+
+A repo beans lint written before the milestone layer or the epic kind
+tags rejects a conformed ledger and, wired into a pre-push hook, blocks
+the ledger push itself after the restructure. When the structure law
+conflicts with a repo lint rule: delegate a worker to rewrite the gate
+to the law (keep every unrelated check - this is gate conformance, not
+suppression) and downgrade violations on terminal (completed/scrapped)
+beans to warnings - history must never block a push. Diff the gate
+change yourself before committing it.

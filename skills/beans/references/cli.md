@@ -159,3 +159,11 @@ beans update myproj-a3x1 --if-match "$ETAG" -s completed
 # JSON output
 beans update --json myproj-a3x1 -s in-progress
 ```
+
+## Bulk import
+
+Bean ids are CLI-generated, so never assume them: create ALL beans in
+pass 1 recording returned ids to a map; wire `--parent` /
+`--blocked-by` in pass 2 from the map. If any type/parent error
+rejects part of a batch, re-run as an idempotent repair script that
+reads the id map and skips already-created beans.

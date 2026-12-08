@@ -34,14 +34,13 @@ HARD sequence for ANY multi-step request. Implementation NEVER precedes the full
    ambiguous; proceed when it is not. The plan agent re-verifies state
    against the live tree (`ls`, `wc -l`, `grep`) - session memory runs
    commits behind, and a plan built on stale filenames wastes the wave.
-2. **BEANS LEDGER via CLI only** - create the GOAL as `-t epic --tag goal` (a
-   feature never carries the program goal) + features/tasks with
-   `beans create` drafts. NEVER
-   hand-write `.beans/*.md` - the CLI owns the format. Fill bodies via
-   `beans update --body-file` (composed in /tmp) or `--body-append` /
-   `--body-replace-*`. Every body carries the beans-skill sections: research
-   (root cause, local+online sources), scope, acceptance criteria,
-   `## Skills for coder`.
+2. **BEANS LEDGER via CLI only** - create the GOAL as `-t epic --tag goal`
+   (a feature never carries the program goal) + features/tasks as
+   `beans create` drafts. NEVER hand-write `.beans/*.md` - the CLI owns
+   the format (body-fill flag inventory:
+   [`beans` CLI](../beans/references/cli.md)). Every body carries the
+   beans-skill sections: research (root cause, local+online sources),
+   scope, acceptance criteria, `## Skills for coder`.
 3. **TRIAGE DELEGATED** - triage is done by a research subagent
    (read-only), not by the orchestrator skimming inline. Promote
    draft→todo only when the triaged body is complete (beans skill triage
@@ -116,17 +115,15 @@ park the extras before starting work.
 
 ## The bean loop
 
-This is the one cycle. Repeat until the epic's acceptance criteria
-are all checked and every child is `completed` (or `scrapped`).
+Repeat until the epic's acceptance criteria are all checked and every
+child is `completed` (or `scrapped`).
 
 ```
 1. TRIAGE     pick the next draft, research it, write acceptance
               criteria, set --blocked-by, flip to todo
 2. CLAIM      beans update <id> -s in-progress
 3. WORK       four-pass leaf work on the task or bug
-4. PROVE      run the verification commands, observe the result,
-              append ## Proof of Work with commands + results +
-              Residual: none
+4. PROVE      run verification, observe, append ## Proof of Work
 5. CLOSE      cross-review first for risky leaves (see below),
               then beans update <id> -s completed
 6. AUDIT      did the parent epic move closer to done? are there
@@ -134,9 +131,9 @@ are all checked and every child is `completed` (or `scrapped`).
 ```
 
 Steps 1, 2, 5 have hard rules. Step 4 has a verify gate, a proof gate,
-and type-specific proof, listed per type in
-[`beans` Closure gates](../beans/SKILL.md#closure-gates-binding). Steps
-3, 6 are judgment work.
+and type-specific proof (per type:
+[`beans` Closure gates](../beans/SKILL.md#closure-gates-binding)).
+Steps 3, 6 are judgment work.
 
 ### What each step refuses to skip
 
@@ -194,12 +191,10 @@ full tree semantics.
 ### VOIDED reopen sequence
 
 A mid-epic ruling that voids shipped work ("that was cheating, redo it")
-triggers the full reopen sequence in the same session: revert the voided
-commits, set status of the affected beans back to in-progress, replace
-the voided ledger section with a VOIDED marker pointing at the real
-state, then re-dispatch via the proper delegation path. Half a reopen
-(reverted but bean still completed, or ledger still claiming green)
-leaves the tracker lying about reality and the next session trusts it.
+triggers the full reopen sequence in the same session; run the
+[references/workflow.md](references/workflow.md) reopen recipe when that
+happens. Half a reopen (reverted but bean still completed, or ledger
+still claiming green) leaves the tracker lying about reality.
 
 ### Gate-edit suppression
 
@@ -212,6 +207,19 @@ before accepting any "lint green" claim, because a worker that cannot
 reach zero honestly may quietly exclude the findings instead. Closing on
 a suppressed gate reads as cheating: revert the gate edit, reopen the
 bean, re-run with suppression hard-forbidden in the worker contract.
+
+### Gate-failure attribution: the base-tree probe
+
+A failing verification gate gets a base-tree run FIRST: re-run the
+exact gate command on the pre-change base in a throwaway worktree
+(`git worktree add /tmp/base <base-sha>`; remove it after).
+Reproduces on the base = machine/environment drift, not the change:
+file the drift bean and stop-wait on the user for a measured re-pin -
+never re-run to green, never re-pin without measurement, never push
+past a refused hook. Passes on the base = the change regressed the
+gate; fix the change. The probe separates "my work broke it" from "the
+box moved" - deciding wrong edits either the gate or the code against
+a false attribution.
 
 ### Planned-work wiring protection
 
@@ -327,11 +335,10 @@ when no human decision is pending.
    means waiting for permission.
 3. PR lifecycle (PR size and order: the [`git`](../git/SKILL.md) skill): status machine draft -> todo ->
    in-progress -> in-review -> done. An actively worked epic is
-   `in-progress`, never `todo`. "Ready to review" is derived: all
-   beans the PR covers are completed, PR body lists every one, zero
-   commits after the ready marker. A push after that reverts the epic to in-progress.
-   If the repo ships a beans lint script, run it before any status
-   line.
+   `in-progress`, never `todo`; "ready to review" is derived from the
+   PR's bean states (derivation:
+   [references/pr-open-loop.md](references/pr-open-loop.md)). If the
+   repo ships a beans lint script, run it before any status line.
 4. ALL-CODE-DELEGATED: every code/config change goes through worker
    delegation. Exceptions need the user's verbatim quote in the ledger;
    absent quote = dispatch a worker. Failed delegation runs the repair
@@ -400,13 +407,28 @@ awaits review.
 
 ---
 
+## Released-merge gate (goal-directed waves)
+
+When the user releases the human merge gate ("don't stop until GOAL is
+reached"), stop opening one PR per wave: stack each wave branch on the
+previous wave's tip, let parent ledger-custody commits ride the current
+wave branch, push + ls-remote-verify every branch per its own PoW, and
+land the whole chain as ONE merge at the goal. Absorbed PRs close as
+superseded on merge. The genuine stop becomes the goal's human gates,
+batched into one frontier report, never spread across turns.
+
+Folding new waves into an EXISTING consolidated PR extends it by
+fast-forward instead of opening another one; the fold recipe and its
+pitfalls: [references/pr-open-loop.md](references/pr-open-loop.md).
+
+---
+
 ## Don't use this skill when
 
 - The task is a one-line edit or a factual reply.
 - The user explicitly wants a "fast draft" with no ledger.
-- You're in the middle of another epic and the new request is
-  unrelated. Finish or scrap the current epic first; do not start
-  a second.
+- Another epic owns the session and the request is unrelated: finish
+  or scrap it first.
 
 Lazy applies to ledgers too. YAGNI a skill the same way you'd YAGNI
 an abstraction.
@@ -415,11 +437,13 @@ an abstraction.
 
 ## References
 
-- [`beans`](../beans/SKILL.md) - the CLI + Workflow Model this skill
-  wraps.
+- [`beans`](../beans/SKILL.md) - the CLI + Workflow Model this skill wraps.
 - [`references/workflow.md`](references/workflow.md) - step-by-step
   for one epic session.
 - [`references/leaf.md`](references/leaf.md) - the four-pass leaf
   recipe.
 - [`references/approvals.md`](references/approvals.md) - the runnable
   gate approval format.
+- [`templates/coder-contract.md`](templates/coder-contract.md) - the
+  proven coder dispatch contract skeleton; embed its Hard rules block
+  VERBATIM in every dispatch contract (why: the template header).

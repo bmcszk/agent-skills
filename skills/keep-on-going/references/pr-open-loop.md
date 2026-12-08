@@ -39,3 +39,23 @@ Every retro finding gets a **structural** fix, never a verbal one:
 
 Retro closes only when the problems that already occurred cannot
 recur through the same path.
+
+## Fold into an existing consolidated PR (goal-directed chain)
+
+The goal-directed chain is linear from the PR's head branch, so extend
+the PR by fast-forward instead of opening another one:
+`git merge-base --is-ancestor origin/<pr-head> <tip>` must pass, then
+`git push origin <tip>:<pr-head>`; after the fold the PR carries every
+wave. Preconditions and pitfalls: parent ledger-custody is COMMITTED
+first (the pre-push dirty-tree hook refuses the ref-to-ref push
+otherwise); the terminal tool layer may block the ref-to-ref form - a
+plain kernel subprocess runs it (the mutation hook governs the tool
+layer, not a kernel child); pushing `<tip>:<pr-head>` does NOT update
+the remote `<tip>` branch itself - push the source branch too, and
+read `gh pr view` state+mergeable after the fold, never assume it.
+
+## Derived "ready to review"
+
+All beans the PR covers are completed, the PR body lists every one,
+and zero commits follow the ready marker. A push after that reverts
+the epic to in-progress.

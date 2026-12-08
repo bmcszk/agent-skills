@@ -86,38 +86,22 @@ Which type to pick:
 - Tech debt: `task` under the bugs epic.
 - Tool, skill, or process improvement: `task` under the tooling epic.
 
-The hierarchy is enforced by the `parent` field and by the CLI, which
-REJECTS illegal parent/type combos at create time. Matrix from beans
-v0.4.2 source (`ValidParentTypes` in `internal/beancore/links.go`; the
-CLI error is ground truth over any documented convention, so probe one
-throwaway create per level before a bulk import): `milestone` parent ∈
-{} (root only); `epic` parent ∈ {milestone}; `feature` parent ∈
-{milestone, epic}; `task`/`bug` parent ∈ {milestone, epic, feature}; a
-`task`/`bug` can NEVER be a parent (a task under a bug is refused).
-Probed: bug under epic OK, bug under feature OK, task under feature OK.
-A flat task that later needs bean children converts in place: `beans
-update <id> -t feature` flips the type and keeps id and history. Scrap
-only dead goals.
+Structure law: run the tree as **milestone → epic(kind) → feature → task**, bugs as leaves. Every epic carries exactly one kind tag (`--tag goal|bugs|tooling` - an epic without one is a structural defect) and is parented under a milestone; every feature, bug, and task has a parent - a parentless leaf is a structural defect, and a feature is never a child of a feature (a completed `feature` that is really one chunk converts in place with `update -t task` to sit under its feature). An epic promoted to todo carries an `## Acceptance criteria` section (repo lints check for it). When the owner redefines the shape, restructure the whole ledger to the
+new shape instead of keeping legacy eras as parallel active structure;
+the restructure campaign procedure: [references/ledger-triage-campaign.md](references/ledger-triage-campaign.md).
 
-Bulk-import recipe (ids are CLI-generated, so never assume them): create
-ALL beans in pass 1 recording returned ids to a map; wire `--parent` /
-`--blocked-by` in pass 2 from the map. If any type/parent error rejects
-part of a batch, re-run as an idempotent repair script that reads the id
-map and skips already-created beans.
+The hierarchy is enforced by the CLI: illegal parent/type combos are
+rejected at create time, and the CLI error is ground truth over any
+documented convention. The full parent/type matrix and the in-place
+type-conversion recipe:
+[references/bean-file-format.md](references/bean-file-format.md).
 
-```
-milestone (optional, root)
-├─ epic [goal]
-│  └─ feature (use case)
-│     └─ task (worker chunk)
-├─ epic [bugs]
-│  ├─ bug
-│  ├─ task (tech debt)
-│  └─ feature (bug too big for one chunk)
-│     └─ task
-└─ epic [tooling]
-   └─ task
-```
+Bulk-import recipe (two passes over the id map, idempotent repair on
+partial rejection): [references/cli.md](references/cli.md).
+
+Shape: milestone (root) -> epic[goal] -> feature -> task; epic[bugs]
+holds bugs, tech-debt tasks, and an oversized-bug feature; epic[tooling]
+holds improvement tasks.
 
 ### Session law: one epic in progress
 
@@ -328,8 +312,11 @@ plus green gates prove coverage, not substance: re-read the diff of
 every fixed file before closing a sweep.
 
 A repo may add its own beans lint that checks more than the CLI; if it
-has one, run it after every bean change. Check that a skill path exists
-on disk before writing it into a bean body.
+has one, run it after every bean change. Its rules can be staler than
+this skill; when a repo lint conflicts with the structure law, conform
+the gate, never the ledger - the conformance procedure:
+[references/closure-gates.md](references/closure-gates.md). Check that a
+skill path exists on disk before writing it into a bean body.
 
 When a triage verdict arrives AFTER a fix pass already shipped, append
 it to the same bean body and run the delta as a follow-up pass under

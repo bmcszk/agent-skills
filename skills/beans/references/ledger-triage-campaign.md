@@ -40,3 +40,34 @@ that re-creates entries doubles the wave), read the landed-as
 verdict for each claimed entry, and cite `git log -S` on the entry's
 key symbol when the ledger record and the history disagree. The
 ledger is a claim about history; history wins.
+
+## Structural conformance campaigns (shape fixes)
+
+- Probe ONE flip per class before bulk-running (`--parent`, `--tag`,
+  status) and verify each on disk with `beans show --json` - the CLI
+  echoes success on no-ops, so the echoed confirmation is not proof
+  the flip landed.
+- Feature-under-feature is illegal: a parentless feature whose scope
+  is one chunk converts in place (`update -t task`) instead of hunting
+  a parent that cannot take it.
+- Run the repo's beans lint BEFORE the restructure's push: pre-push
+  hooks commonly run it, and a lint rule staler than the owner's law
+  blocks the push after the ledger is already edited. Conform the gate
+  (delegated worker), not the ledger.
+- After a squash-merge that carried ledger custody, master-side
+  appends to the same bean file conflict on the next rebase -
+  union-resolve both sides' sections and continue; neither side's
+  content is optional.
+- Owner structure directives land as: epic kinds ruled from body
+  content, the milestone retitled to the owner's goal text, exactly
+  one in-progress epic (the one whose tree holds the in-progress
+  leaves), parentless leaves re-homed by content, terminal history
+  downgraded to warnings.
+
+## Owner shape redefinition
+
+When the owner redefines the ledger shape (e.g. "one milestone, one goal -
+<deliverable>"): retitle the milestone to the goal text and re-home the
+epics; audit kind tags and parentage across the whole ledger before
+restructuring; flip statuses so exactly ONE epic is in-progress - the one
+whose tree holds the in-progress leaves.

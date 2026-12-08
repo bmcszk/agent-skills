@@ -66,6 +66,7 @@ Write down briefly:
 
 - Before writing a getter or small function, check whether a sibling already differs from it by one value. If so: extract the shared shape into one function, make each sibling a one-line call. Eight pick-or-fallback getters become one chooser plus eight one-liners.
 - Two sibling entry points open with the same load-and-handle-error preamble? Move the preamble into one helper. The entry points keep only their differing decisions.
+- Extracting repeated per-subject dispatch loops into one parameterised loop keeps the delivery contract: a first-match `break` drops every later subject riding the same event. Pin the extraction with a two-subjects-one-event test, because a refactor labelled mechanical can change delivery semantics invisibly when each old pass scanned the full range.
 - An inline closure that names a concept ("build this value") becomes a named function, so the caller reads as intent. An anonymous one-off that stays inline must still read in one breath.
 
 ## Refactor gate
