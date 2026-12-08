@@ -49,3 +49,22 @@ originally requested URL.
 | `blocked_by` | List of bean IDs | Beans blocking this one |
 
 See [`cli.md`](cli.md) for the update commands that mutate these fields.
+
+## Parent/type enforcement matrix
+
+The `parent` field is enforced by the CLI at create time (beans
+v0.4.2 source, `ValidParentTypes` in `internal/beancore/links.go`;
+the CLI error is ground truth over any documented convention, so
+probe one throwaway create per level before a bulk import):
+
+- `milestone` parent in {} (root only)
+- `epic` parent in {milestone}
+- `feature` parent in {milestone, epic}
+- `task`/`bug` parent in {milestone, epic, feature}
+- a `task`/`bug` can NEVER be a parent (a task under a bug is refused)
+
+Probed: bug under epic OK, bug under feature OK, task under feature OK.
+
+A flat task that later needs bean children converts in place:
+`beans update <id> -t feature` flips the type and keeps id and
+history. Scrap only dead goals.

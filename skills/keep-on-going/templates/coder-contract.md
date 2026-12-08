@@ -1,3 +1,12 @@
+<!--
+Skeleton for coder dispatch contracts: branch check, operative rulings,
+hard rules, incremental lane log, sentinel. Embed the Hard rules block
+VERBATIM in every dispatch contract (tracker ban, git-reset ban,
+TDD-first): a hand-written contract that drops the block hands workers
+ledger access; the observed residue is worker self-closes without PoW
+and junk `beans create` twins - a contract carrying the block verbatim
+produced none (two waves compared in one session).
+-->
 # Coder dispatch contract (pi_launch wave template)
 
 Copy per task; fill the <placeholders>. Dispatch shape that pairs with it:

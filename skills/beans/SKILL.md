@@ -90,38 +90,18 @@ Structure law: run the tree as **milestone → epic(kind) → feature → task**
 new shape instead of keeping legacy eras as parallel active structure;
 the restructure campaign procedure: [references/ledger-triage-campaign.md](references/ledger-triage-campaign.md).
 
-The hierarchy is enforced by the `parent` field and by the CLI, which
-REJECTS illegal parent/type combos at create time. Matrix from beans
-v0.4.2 source (`ValidParentTypes` in `internal/beancore/links.go`; the
-CLI error is ground truth over any documented convention, so probe one
-throwaway create per level before a bulk import): `milestone` parent ∈
-{} (root only); `epic` parent ∈ {milestone}; `feature` parent ∈
-{milestone, epic}; `task`/`bug` parent ∈ {milestone, epic, feature}; a
-`task`/`bug` can NEVER be a parent (a task under a bug is refused).
-Probed: bug under epic OK, bug under feature OK, task under feature OK.
-A flat task that later needs bean children converts in place: `beans
-update <id> -t feature` flips the type and keeps id and history. Scrap
-only dead goals.
+The hierarchy is enforced by the CLI: illegal parent/type combos are
+rejected at create time, and the CLI error is ground truth over any
+documented convention. The full parent/type matrix and the in-place
+type-conversion recipe:
+[references/bean-file-format.md](references/bean-file-format.md).
 
-Bulk-import recipe (ids are CLI-generated, so never assume them): create
-ALL beans in pass 1 recording returned ids to a map; wire `--parent` /
-`--blocked-by` in pass 2 from the map. If any type/parent error rejects
-part of a batch, re-run as an idempotent repair script that reads the id
-map and skips already-created beans.
+Bulk-import recipe (two passes over the id map, idempotent repair on
+partial rejection): [references/cli.md](references/cli.md).
 
-```
-milestone (optional, root)
-├─ epic [goal]
-│  └─ feature (use case)
-│     └─ task (worker chunk)
-├─ epic [bugs]
-│  ├─ bug
-│  ├─ task (tech debt)
-│  └─ feature (bug too big for one chunk)
-│     └─ task
-└─ epic [tooling]
-   └─ task
-```
+Shape: milestone (root) -> epic[goal] -> feature -> task; epic[bugs]
+holds bugs, tech-debt tasks, and an oversized-bug feature; epic[tooling]
+holds improvement tasks.
 
 ### Session law: one epic in progress
 

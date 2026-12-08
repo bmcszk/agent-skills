@@ -170,3 +170,12 @@ rules"): never end a turn waiting without a pending human decision; one
 present-progressive status line per workstream; epic/PR readiness
 derived via the repo's beans lint when it has one, never asserted. Pause only for: a decision outside recorded scope rules
 (question-list protocol), a destructive op, or genuinely ambiguous scope.
+
+## VOIDED reopen sequence
+
+A mid-epic ruling that voids shipped work triggers the full reopen in
+the same session: revert the voided commits, set status of the
+affected beans back to in-progress, replace the voided ledger section
+with a VOIDED marker pointing at the real state, then re-dispatch via
+the proper delegation path. Half a reopen leaves the tracker lying
+about reality and the next session trusts it.
