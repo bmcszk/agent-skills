@@ -214,7 +214,7 @@ A failing verification gate gets a base-tree run FIRST: re-run the
 exact gate command on the pre-change base in a throwaway worktree
 (`git worktree add /tmp/base <base-sha>`; remove it after).
 Reproduces on the base = machine/environment drift, not the change:
-file the drift bean and stop-wait on the owner for a measured re-pin -
+file the drift bean and stop-wait on the user for a measured re-pin -
 never re-run to green, never re-pin without measurement, never push
 past a refused hook. Passes on the base = the change regressed the
 gate; fix the change. The probe separates "my work broke it" from "the
