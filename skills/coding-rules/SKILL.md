@@ -4,9 +4,10 @@ description: >
   General, language- and project-agnostic coding style built around two rules:
   top-level functions read as intent and business sequence, and intent functions
   stay separate from implementation-detail functions. Also covers comments,
-  minimal diffs, local style, conflict priority, and file layout. Use when
-  writing, refactoring, reviewing, or structuring source code in any language
-  or repository.
+  minimal diffs and PR scope, local style, conflict priority, file layout, and
+  the readability review before reporting code done. Use when writing,
+  refactoring, reviewing, or structuring source code in any language or
+  repository.
 ---
 
 # Coding rules
@@ -79,9 +80,14 @@ Write down briefly:
 - Refactoring code whose validation order tests pin (reject-before-build, for example) breaks tests even when each extracted helper is correct. Read the test that pins the ordering before moving any validation step.
 - After a comment-deletion pass, re-run formatter and lint doc-comment rules on touched files. Deleting one line can leave an exported symbol undocumented and fail a lint that passed before. A small follow-up commit restoring the doc line is expected, not a mistake (for example, a doc-comment linter such as Go `revive`).
 
+## Readability review
+
+Before you report code done, a separate reviewer checks the diff against [references/readability-review.md](references/readability-review.md): names, shape, order, tests and config, tool output. Batch its findings into one change, then run the test gates once.
+
 ## Minimal change
 
 - Make the smallest readable diff that solves the request.
+- One PR, one reason. Work the change does not need (drive-by refactors, unrelated test or tooling fixes) goes in its own PR from the start. A test-fix PR changes test code, test config, and CI only.
 - Reuse code that already exists before you write new code.
 - Do not add interfaces, factories, layers, files, or dependencies the task does not need.
 - Prefer explicit control flow over clever, compressed code.
