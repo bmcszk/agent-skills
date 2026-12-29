@@ -103,11 +103,18 @@ does, name the base branch in the PR description.
 Stacked-PR waves rot. Every open PR ages against master while it waits,
 and each later merge re-dirties every branch that touched the same files
 (observed cost: two of three parallel PRs needed dedicated merge
-sessions, one twice). Laws:
+sessions, one twice). GitHub native stacked PRs (public preview 2026-07)
+turn the depend-on-it case into a first-class flow: the agent keeps
+working layer on layer with no human action in between and the human
+merge is the only gate. Read
+[references/stacked-prs.md](references/stacked-prs.md) when cutting a
+layer onto another open PR's branch or registering/merging a stack.
+Laws:
 
 - Branch each lane from current master; never from another open lane's
-  branch unless the work truly depends on it (then name the base in the
-  PR body and expect a re-merge per upstream merge).
+  branch unless the work truly depends on it (then the work is a stack
+  layer: name the base in the PR body and follow
+  [references/stacked-prs.md](references/stacked-prs.md)).
 - Keep the number of simultaneously open PRs minimal - ideally one per
   repo, two only when they touch disjoint file sets. Disjoint means
   disjoint: shared README/manifest/fixture dirs are NOT disjoint.
